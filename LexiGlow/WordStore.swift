@@ -69,7 +69,19 @@ final class WordStore: ObservableObject {
     }
 
     func addWord(term: String, definition: String, example: String) {
+        guard !words.contains(where: { $0.term.caseInsensitiveCompare(term) == .orderedSame }) else { return }
         words.append(Word(term: term, phonetic: "", partOfSpeech: "custom", definition: definition, example: example, synonyms: [], mnemonic: "Your own saved word."))
+    }
+
+    func addLookup(_ result: DictionaryLookupResult, difficulty: Int = 2) {
+        guard !words.contains(where: { $0.term.caseInsensitiveCompare(result.term) == .orderedSame }) else { return }
+        words.append(Word(term: result.term, phonetic: result.phonetic, partOfSpeech: result.partOfSpeech,
+                          definition: result.definition, example: result.example, synonyms: result.synonyms,
+                          mnemonic: "Connect this word to a real moment in your life.", difficulty: difficulty))
+    }
+
+    func contains(_ term: String) -> Bool {
+        words.contains { $0.term.caseInsensitiveCompare(term) == .orderedSame }
     }
 
     func handle(url: URL) {

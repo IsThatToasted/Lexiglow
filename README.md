@@ -62,3 +62,13 @@ The resulting level, weekly target, daily new-word pace, review goal, reminder s
 This project now explicitly sets `CFBundleExecutable` for both the main app and its widget extension. The GitHub workflow also validates that each declared executable exists before uploading the IPA.
 
 After updating the repository, delete the old GitHub Actions artifact, run **Build unsigned IPA** again, download the new artifact, extract the artifact ZIP once, and drag the inner `LexiGlow-unsigned.ipa` file into Sideloadly. Do not drag the GitHub artifact ZIP itself into Sideloadly.
+
+## Natural voice and expanded dictionary update
+
+LexiGlow now automatically prefers the best installed Apple voice (Premium, then Enhanced, then Standard). For a major quality improvement on iPhone, open **Settings → Accessibility → Spoken Content → Voices → English**, select the desired accent, and download a Premium or Enhanced voice. Return to LexiGlow → Settings → Reader voice to select it.
+
+The Discover library includes a large three-level vocabulary catalog. Definitions, phonetics, examples, and synonyms are fetched on demand from the free Dictionary API at dictionaryapi.dev. No account or API key is required. Saved words remain local and usable offline after import.
+
+### Widget troubleshooting when sideloading
+
+The IPA contains `LexiGlowWidget.appex`, and the GitHub workflow now fails if it is missing. In Sideloadly Advanced Options, **do not enable “Remove app extensions.”** Launch LexiGlow once after installing, wait about a minute, then open the iPhone widget gallery and search for LexiGlow. Apple requires the containing app to be launched at least once before its widget appears.

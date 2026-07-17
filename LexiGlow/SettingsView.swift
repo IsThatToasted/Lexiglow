@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import AVFoundation
 
 struct SettingsView: View {
     @EnvironmentObject var store: WordStore
@@ -41,15 +42,29 @@ struct SettingsView: View {
             }
 
             Section("Reader voice") {
-                Picker("Accent", selection: Binding(get: { SpeechManager.shared.voiceCode }, set: { SpeechManager.shared.voiceCode = $0 })) {
+                Picker("Accent", selection: Binding(get: { SpeechManager.shared.voiceCode }, set: { value in
+                    SpeechManager.shared.voiceCode = value
+                    SpeechManager.shared.chooseBestVoice()
+                })) {
                     Text("American").tag("en-US")
                     Text("British").tag("en-GB")
                     Text("Australian").tag("en-AU")
                 }
+                Picker("Installed voice", selection: Binding(get: { SpeechManager.shared.selectedVoiceIdentifier }, set: { SpeechManager.shared.selectedVoiceIdentifier = $0 })) {
+                    ForEach(SpeechManager.shared.availableVoices.filter { $0.language == SpeechManager.shared.voiceCode }, id: \.identifier) { voice in
+                        Text("\(voice.name) · \(qualityName(voice.quality))").tag(voice.identifier)
+                    }
+                }
+                LabeledContent("Using", value: SpeechManager.shared.activeVoiceName)
+                Text("For the most natural sound, install an Enhanced or Premium voice in Settings → Accessibility → Spoken Content → Voices → English.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Widgets") {
-                Text("After installing, long-press the Home Screen or Lock Screen, choose Add Widget, and select LexiGlow.")
+                Label("Widget extension included", systemImage: "rectangle.3.group.fill")
+                Text("Launch LexiGlow once after every reinstall, then long-press the Home Screen → Edit → Add Widget and search for LexiGlow. For the Lock Screen, long-press it → Customize → tap the widget area.")
+                Text("When signing in Sideloadly, make sure Remove app extensions is OFF. Removing extensions also removes LexiGlow's widget.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Prototype") {
@@ -79,6 +94,14 @@ struct SettingsView: View {
         case .denied: status = "Notifications are blocked in iPhone Settings."
         case .notDetermined: status = "Notification permission has not been requested yet."
         @unknown default: status = "Notification status is unavailable."
+        }
+    }
+
+    private func qualityName(_ quality: AVSpeechSynthesisVoiceQuality) -> String {
+        switch quality {
+        case .premium: return "Premium"
+        case .enhanced: return "Enhanced"
+        default: return "Standard"
         }
     }
 
