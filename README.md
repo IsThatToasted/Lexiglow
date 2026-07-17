@@ -56,3 +56,9 @@ On first launch, LexiGlow now presents a seven-step onboarding flow:
 - Notification permission and first-week scheduling
 
 The resulting level, weekly target, daily new-word pace, review goal, reminder schedule, and estimated daily study time are persisted locally. The assessment can be retaken from Settings.
+
+## Sideloadly “could not find executable” fix
+
+This project now explicitly sets `CFBundleExecutable` for both the main app and its widget extension. The GitHub workflow also validates that each declared executable exists before uploading the IPA.
+
+After updating the repository, delete the old GitHub Actions artifact, run **Build unsigned IPA** again, download the new artifact, extract the artifact ZIP once, and drag the inner `LexiGlow-unsigned.ipa` file into Sideloadly. Do not drag the GitHub artifact ZIP itself into Sideloadly.
