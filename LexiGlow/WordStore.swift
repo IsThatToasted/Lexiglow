@@ -5,6 +5,9 @@ import SwiftUI
 final class WordStore: ObservableObject {
     @Published var words: [Word] = [] { didSet { saveWords() } }
     @Published var selectedTab = 0
+    @Published var presentedWord: Word?
+    @Published var xp = 0 { didSet { saveSettings() } }
+    @Published var longestStreak = 1 { didSet { saveSettings() } }
     @Published var reminderCount = 4 { didSet { saveSettings() } }
     @Published var reminderStartHour = 9 { didSet { saveSettings() } }
     @Published var reminderEndHour = 20 { didSet { saveSettings() } }
@@ -60,6 +63,7 @@ final class WordStore: ObservableObject {
         item.nextReview = Calendar.current.date(byAdding: .day, value: item.intervalDays, to: .now) ?? .now
         words[index] = item
         reviewedToday += 1
+        xp += max(5, quality * 2)
         Haptics.success()
     }
 
@@ -84,9 +88,15 @@ final class WordStore: ObservableObject {
         words.contains { $0.term.caseInsensitiveCompare(term) == .orderedSame }
     }
 
+    func openWord(term: String) {
+        if let match = words.first(where: { $0.term.caseInsensitiveCompare(term) == .orderedSame }) { presentedWord = match }
+        else { Task { if let result = try? await DictionaryService.shared.lookup(term) { addLookup(result); presentedWord = words.first { $0.term.caseInsensitiveCompare(term) == .orderedSame } } } }
+    }
+
     func handle(url: URL) {
         if url.host == "review" { selectedTab = 1 }
         if url.host == "reader" { selectedTab = 2 }
+        if url.host == "word", let term = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "term" })?.value { openWord(term: term) }
     }
 
     private func load() {
@@ -102,6 +112,8 @@ final class WordStore: ObservableObject {
             dailyGoal = settings.goal
             hasCompletedOnboarding = settings.hasCompletedOnboarding
             learningPlan = settings.learningPlan
+            xp = settings.xp
+            longestStreak = settings.longestStreak
         }
     }
 
@@ -130,6 +142,8 @@ final class WordStore: ObservableObject {
         let goal: Int
         let hasCompletedOnboarding: Bool
         let learningPlan: LearningPlan
+        var xp: Int = 0
+        var longestStreak: Int = 1
     }
 }
 

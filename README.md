@@ -72,3 +72,58 @@ The Discover library includes a large three-level vocabulary catalog. Definition
 ### Widget troubleshooting when sideloading
 
 The IPA contains `LexiGlowWidget.appex`, and the GitHub workflow now fails if it is missing. In Sideloadly Advanced Options, **do not enable “Remove app extensions.”** Launch LexiGlow once after installing, wait about a minute, then open the iPhone widget gallery and search for LexiGlow. Apple requires the containing app to be launched at least once before its widget appears.
+
+## Expanded learning release 1.2
+
+This build fixes notification and widget navigation so a tapped word opens its exact detail sheet. It also adds a dedicated Learn area and a broad English-learning foundation.
+
+### Features included in this release
+
+1. Exact-word notification routing
+2. Exact-word widget deep links
+3. Cold-launch notification handling
+4. Foreground notification banners
+5. Dedicated word detail sheets
+6. Definition panels
+7. Example-sentence panels
+8. Synonym exploration
+9. Memory hooks
+10. Slow pronunciation playback
+11. Again/Hard/Got-it grading
+12. Adaptive spaced repetition
+13. XP rewards
+14. Mastery tracking
+15. Due-word tracking
+16. Vocabulary placement checks
+17. Vocabulary lessons
+18. Grammar lessons
+19. Listening lessons
+20. Pronunciation lessons
+21. Reading lessons
+22. Writing lessons
+23. Flashcard sprints
+24. Multiple-choice meaning quizzes
+25. Context/cloze exercises
+26. Spelling exercises
+27. Listening-and-spelling exercises
+28. Synonym practice
+29. Daily writing prompts
+30. Word-count feedback
+31. Lesson completion rewards
+32. Progress dashboard
+33. Achievement milestones
+34. Adaptive weekly plan integration
+35. Searchable local library
+36. Open dictionary lookup
+37. Reader word discovery
+38. Premium/enhanced Apple voice selection
+39. Home Screen widget families
+40. Lock Screen widget families
+41. Widget bundle validation in CI
+42. Source-level automated validation
+
+### Widget installation notes
+
+Sideloadly must preserve and separately sign the embedded `LexiGlowWidget.appex`. In Advanced Options, keep **Remove app extensions** disabled. Delete the previous LexiGlow installation before installing build 1.2, launch the containing app once, wait a minute, and then restart the iPhone if the widget gallery cache still does not refresh.
+
+The GitHub workflow now validates the extension point, extension executable, embedded PlugIns path, URL scheme, and exact-word deep links before uploading the IPA.

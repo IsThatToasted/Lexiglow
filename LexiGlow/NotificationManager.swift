@@ -47,7 +47,7 @@ final class NotificationManager: ObservableObject {
                 content.body = "\(word.definition)\n“\(word.example)”"
                 content.sound = .default
                 content.categoryIdentifier = "WORD_REVIEW"
-                content.userInfo = ["word": word.term]
+                content.userInfo = ["word": word.term, "deepLink": "lexiglow://word?term=\(word.term.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? word.term)"]
 
                 let fraction = Double(slot) / Double(max(1, safeCount - 1))
                 let hour = startHour + Int((fraction * Double(span)).rounded())
@@ -55,7 +55,7 @@ final class NotificationManager: ObservableObject {
                 guard let fireDate = calendar.date(bySettingHour: min(hour, endHour), minute: minute, second: 0, of: baseDate), fireDate > .now else { continue }
                 let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-                try? await center.add(UNNotificationRequest(identifier: "word-\(day)-\(slot)", content: content, trigger: trigger))
+                try? await center.add(UNNotificationRequest(identifier: "word-\(word.id.uuidString)-\(day)-\(slot)", content: content, trigger: trigger))
             }
         }
     }

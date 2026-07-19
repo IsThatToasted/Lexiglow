@@ -20,7 +20,7 @@ struct HomeView: View {
                     smartPlanCard
                     WordCard(word: store.currentWord)
 
-                    Button { store.selectedTab = 1 } label: {
+                    Button { store.selectedTab = 2 } label: {
                         Label("Start quick review", systemImage: "bolt.fill").frame(maxWidth: .infinity).padding().font(.headline)
                     }.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 18))
 
@@ -36,7 +36,7 @@ struct HomeView: View {
                     }.padding().background(.indigo.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
                 }.padding()
             }
-        }.navigationTitle("LexiGlow").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle("LexiGlow").navigationBarTitleDisplayMode(.inline).toolbar { NavigationLink { SettingsView() } label: { Image(systemName: "gearshape.fill") } }
     }
 
     private var smartPlanCard: some View {
