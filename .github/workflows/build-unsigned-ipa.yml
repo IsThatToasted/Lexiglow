@@ -53,8 +53,17 @@ jobs:
       - name: Generate project
         run: xcodegen generate --spec project.yml
 
-      - name: Inspect generated schemes
-        run: xcodebuild -project LexiGlow.xcodeproj -list
+      - name: Inspect generated schemes and product names
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project LexiGlow.xcodeproj -list
+          echo "Main target product settings:"
+          xcodebuild -project LexiGlow.xcodeproj -target LexiGlow -configuration Release -sdk iphoneos -showBuildSettings \
+            | grep -E '(^[[:space:]]*(PRODUCT_NAME|EXECUTABLE_NAME|PRODUCT_MODULE_NAME|FULL_PRODUCT_NAME) =)'
+          echo "Widget target product settings:"
+          xcodebuild -project LexiGlow.xcodeproj -target LexiGlowWidget -configuration Release -sdk iphoneos -showBuildSettings \
+            | grep -E '(^[[:space:]]*(PRODUCT_NAME|EXECUTABLE_NAME|PRODUCT_MODULE_NAME|FULL_PRODUCT_NAME) =)'
 
       - name: Build unsigned app
         id: xcodebuild
