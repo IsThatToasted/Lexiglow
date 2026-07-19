@@ -10,6 +10,7 @@ settings:
 targets:
   LexiGlow:
     type: application
+    productName: LexiGlow
     platform: iOS
     sources:
       - path: LexiGlow
@@ -17,6 +18,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianchambers.lexiglow
+        PRODUCT_NAME: LexiGlow
+        EXECUTABLE_NAME: LexiGlow
+        PRODUCT_MODULE_NAME: LexiGlow
+        ALWAYS_SEARCH_USER_PATHS: NO
         INFOPLIST_FILE: LexiGlow/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
@@ -26,6 +31,7 @@ targets:
         embed: true
   LexiGlowWidget:
     type: app-extension
+    productName: LexiGlowWidget
     platform: iOS
     sources:
       - path: LexiGlowWidget
@@ -33,6 +39,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brianchambers.lexiglow.widget
+        PRODUCT_NAME: LexiGlowWidget
+        EXECUTABLE_NAME: LexiGlowWidget
+        PRODUCT_MODULE_NAME: LexiGlowWidget
+        ALWAYS_SEARCH_USER_PATHS: NO
         INFOPLIST_FILE: LexiGlowWidget/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
