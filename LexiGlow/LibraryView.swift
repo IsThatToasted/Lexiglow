@@ -89,14 +89,6 @@ struct LibraryView: View {
     }
 }
 
-struct WordDetailView: View {
-    @EnvironmentObject var store: WordStore
-    let word: Word
-    var body: some View {
-        ScrollView { VStack(spacing: 20) { WordCard(word: word); Button { store.toggleFavorite(word) } label: { Label(word.isFavorite ? "Remove favorite" : "Add favorite", systemImage: word.isFavorite ? "heart.slash" : "heart.fill") }.buttonStyle(.borderedProminent) }.padding() }.navigationTitle(word.term)
-    }
-}
-
 struct AddWordView: View {
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject var store: WordStore

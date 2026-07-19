@@ -3,10 +3,10 @@ import SwiftUI
 struct WordDetailView: View {
     @EnvironmentObject var store: WordStore
     let word: Word
-    @StateObject private var speech = SpeechManager()
+    @ObservedObject private var speech = SpeechManager.shared
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 18) {
-            HStack { VStack(alignment: .leading) { Text(word.term).font(.largeTitle.bold()); Text(word.phonetic).foregroundStyle(.secondary) }; Spacer(); Button { speech.speak(word.term, slowly: true) } label: { Image(systemName: "speaker.wave.2.fill").font(.title2) } }
+            HStack { VStack(alignment: .leading) { Text(word.term).font(.largeTitle.bold()); Text(word.phonetic).foregroundStyle(.secondary) }; Spacer(); Button { speech.speak(word.term, slower: true) } label: { Image(systemName: "speaker.wave.2.fill").font(.title2) } }
             Label(word.partOfSpeech.capitalized, systemImage: "textformat")
             GroupBox("Definition") { Text(word.definition).frame(maxWidth: .infinity, alignment: .leading) }
             GroupBox("In a sentence") { Text(word.example).italic().frame(maxWidth: .infinity, alignment: .leading) }

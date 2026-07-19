@@ -51,11 +51,11 @@ struct ClozeView: View {
 
 struct SpellingView: View {
     @EnvironmentObject var store: WordStore
-    @StateObject private var speech = SpeechManager()
+    @ObservedObject private var speech = SpeechManager.shared
     @State private var answer = ""
     var body: some View {
         VStack(spacing: 20) {
-            Button("Hear word") { speech.speak(store.currentWord.term, slowly: true) }.buttonStyle(.borderedProminent)
+            Button("Hear word") { speech.speak(store.currentWord.term, slower: true) }.buttonStyle(.borderedProminent)
             TextField("Spell what you heard", text: $answer).textFieldStyle(.roundedBorder)
             Text(answer.caseInsensitiveCompare(store.currentWord.term) == .orderedSame ? "Perfect spelling" : "")
         }.padding().navigationTitle("Spelling")
