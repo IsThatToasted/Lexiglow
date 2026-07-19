@@ -5,29 +5,62 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  XCODEGEN_VERSION: '2.46.0'
+
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v5
 
-      - name: Select Xcode
+      - name: Select installed Xcode
+        shell: bash
         run: |
-          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          set -euo pipefail
+          XCODE_APP="$(find /Applications -maxdepth 1 -type d -name 'Xcode*.app' | sort -V | tail -1)"
+          test -n "$XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
+          swift --version
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      # Download XcodeGen directly. This avoids Homebrew's third-party tap trust
+      # checks on GitHub's macOS runner and makes the version reproducible.
+      - name: Install XcodeGen without Homebrew
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip" \
+            --output "$RUNNER_TEMP/xcodegen.zip"
+          ditto -x -k "$RUNNER_TEMP/xcodegen.zip" "$RUNNER_TEMP/xcodegen"
+          XCODEGEN_BIN="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen | head -1)"
+          test -n "$XCODEGEN_BIN"
+          chmod +x "$XCODEGEN_BIN"
+          sudo cp "$XCODEGEN_BIN" /usr/local/bin/xcodegen
+          xcodegen --version
 
       - name: Verify source project
         run: python3 scripts/verify_project.py
 
       - name: Generate project
-        run: xcodegen generate
+        run: xcodegen generate --spec project.yml
+
+      - name: Inspect generated schemes
+        run: xcodebuild -project LexiGlow.xcodeproj -list
 
       - name: Build unsigned app
+        id: xcodebuild
+        shell: bash
         run: |
+          set +e
           set -o pipefail
           xcodebuild \
             -project LexiGlow.xcodeproj \
@@ -39,18 +72,26 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY='' \
-            clean build | tee xcodebuild.log
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            clean build 2>&1 | tee xcodebuild.log
+          STATUS=${PIPESTATUS[0]}
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          if [ "$STATUS" -ne 0 ]; then
+            echo '::group::Important Xcode errors'
+            grep -nE '(^|[[:space:]])(error:|fatal error:)|BUILD FAILED|Command .* failed' xcodebuild.log | tail -200 || true
+            echo '::endgroup::'
+            exit "$STATUS"
+          fi
 
       - name: Validate app bundle
+        shell: bash
         run: |
           set -euo pipefail
           APP="$PWD/build/Build/Products/Release-iphoneos/LexiGlow.app"
           test -d "$APP"
-
           EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
           test -n "$EXECUTABLE"
           test -f "$APP/$EXECUTABLE"
-
           echo "Validated main executable: $EXECUTABLE"
           file "$APP/$EXECUTABLE"
 
@@ -63,31 +104,48 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$WIDGET/Info.plist")" = "com.apple.widgetkit-extension"
 
       - name: Package IPA
+        shell: bash
         run: |
           set -euo pipefail
           rm -rf Payload LexiGlow-unsigned.ipa
           mkdir Payload
-          ditto "$PWD/build/Build/Products/Release-iphoneos/LexiGlow.app" \
-                "$PWD/Payload/LexiGlow.app"
+          ditto "$PWD/build/Build/Products/Release-iphoneos/LexiGlow.app" "$PWD/Payload/LexiGlow.app"
           ditto -c -k --sequesterRsrc --keepParent Payload LexiGlow-unsigned.ipa
 
       - name: Validate IPA
+        shell: bash
         run: |
           set -euo pipefail
           rm -rf ipa-check
           mkdir ipa-check
           ditto -x -k LexiGlow-unsigned.ipa ipa-check
-          test -d ipa-check/Payload/LexiGlow.app
-          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ipa-check/Payload/LexiGlow.app/Info.plist)
-          test -f "ipa-check/Payload/LexiGlow.app/$EXECUTABLE"
-          test -d "ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex"
-          WIDGET_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex/Info.plist)
-          test -f "ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex/$WIDGET_EXEC"
-          echo "IPA contains the LexiGlow widget extension."
+          APP="ipa-check/Payload/LexiGlow.app"
+          test -d "$APP"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -f "$APP/$EXECUTABLE"
+          WIDGET="$APP/PlugIns/LexiGlowWidget.appex"
+          test -d "$WIDGET"
+          WIDGET_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$WIDGET/Info.plist")
+          test -f "$WIDGET/$WIDGET_EXEC"
+          echo "IPA contains the LexiGlow app and widget extension."
           unzip -l LexiGlow-unsigned.ipa | head -100
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
         with:
           name: LexiGlow-unsigned-ipa
           path: LexiGlow-unsigned.ipa
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LexiGlow-build-diagnostics
+          path: |
+            xcodebuild.log
+            project.yml
+            LexiGlow.xcodeproj/project.pbxproj
+          if-no-files-found: ignore
+          retention-days: 14
