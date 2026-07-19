@@ -1,34 +1,93 @@
 name: Build unsigned IPA
+
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
+
 jobs:
   build:
     runs-on: macos-15
+
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Verify source project
+        run: python3 scripts/verify_project.py
+
       - name: Generate project
         run: xcodegen generate
+
       - name: Build unsigned app
         run: |
-          xcodebuild -project LexiGlow.xcodeproj \
+          set -o pipefail
+          xcodebuild \
+            -project LexiGlow.xcodeproj \
             -scheme LexiGlow \
             -configuration Release \
             -sdk iphoneos \
-            -derivedDataPath build \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+            CODE_SIGN_IDENTITY='' \
+            clean build | tee xcodebuild.log
+
+      - name: Validate app bundle
+        run: |
+          set -euo pipefail
+          APP="$PWD/build/Build/Products/Release-iphoneos/LexiGlow.app"
+          test -d "$APP"
+
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -n "$EXECUTABLE"
+          test -f "$APP/$EXECUTABLE"
+
+          echo "Validated main executable: $EXECUTABLE"
+          file "$APP/$EXECUTABLE"
+
+          WIDGET="$APP/PlugIns/LexiGlowWidget.appex"
+          test -d "$WIDGET"
+          WIDGET_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$WIDGET/Info.plist")
+          test -n "$WIDGET_EXEC"
+          test -f "$WIDGET/$WIDGET_EXEC"
+          echo "Validated widget executable: $WIDGET_EXEC"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$WIDGET/Info.plist")" = "com.apple.widgetkit-extension"
+
       - name: Package IPA
         run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/LexiGlow.app Payload/
-          zip -qry LexiGlow-unsigned.ipa Payload
+          set -euo pipefail
+          rm -rf Payload LexiGlow-unsigned.ipa
+          mkdir Payload
+          ditto "$PWD/build/Build/Products/Release-iphoneos/LexiGlow.app" \
+                "$PWD/Payload/LexiGlow.app"
+          ditto -c -k --sequesterRsrc --keepParent Payload LexiGlow-unsigned.ipa
+
+      - name: Validate IPA
+        run: |
+          set -euo pipefail
+          rm -rf ipa-check
+          mkdir ipa-check
+          ditto -x -k LexiGlow-unsigned.ipa ipa-check
+          test -d ipa-check/Payload/LexiGlow.app
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ipa-check/Payload/LexiGlow.app/Info.plist)
+          test -f "ipa-check/Payload/LexiGlow.app/$EXECUTABLE"
+          test -d "ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex"
+          WIDGET_EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex/Info.plist)
+          test -f "ipa-check/Payload/LexiGlow.app/PlugIns/LexiGlowWidget.appex/$WIDGET_EXEC"
+          echo "IPA contains the LexiGlow widget extension."
+          unzip -l LexiGlow-unsigned.ipa | head -100
+
       - uses: actions/upload-artifact@v4
         with:
           name: LexiGlow-unsigned-ipa
           path: LexiGlow-unsigned.ipa
+          if-no-files-found: error
