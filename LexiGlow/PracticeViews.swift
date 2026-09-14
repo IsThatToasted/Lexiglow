@@ -1,15 +1,28 @@
 import SwiftUI
 
 struct PracticeHubView: View {
+    @EnvironmentObject var store: WordStore
     var body: some View {
         List {
-            NavigationLink("Flashcard sprint") { ReviewView() }
-            NavigationLink("Multiple-choice meanings") { MultipleChoiceView() }
-            NavigationLink("Fill in the blank") { ClozeView() }
-            NavigationLink("Spelling practice") { SpellingView() }
-            NavigationLink("Listening practice") { ListeningView() }
-            NavigationLink("Synonym matching") { SynonymMatchView() }
-            NavigationLink("Daily writing prompt") { WritingPromptView() }
+            Section("Speak & understand") {
+                if store.learnerProfile.conversationPracticeEnabled { NavigationLink("Conversation coach") { ConversationPracticeView() } }
+                NavigationLink("Listening practice") { ListeningView() }
+                NavigationLink("Spelling from sound") { SpellingView() }
+                if store.learnerProfile.isSpanishSupported { NavigationLink("Spanish → English bridge") { SpanishBridgeView() } }
+            }
+            Section("Build vocabulary") {
+                NavigationLink("Flashcard sprint") { ReviewView() }
+                NavigationLink("Multiple-choice meanings") { MultipleChoiceView() }
+                NavigationLink("Fill in the blank") { ClozeView() }
+                NavigationLink("Synonym matching") { SynonymMatchView() }
+            }
+            Section("Produce English") {
+                NavigationLink("Daily writing prompt") { WritingPromptView() }
+            }
+            Section("Measure progress") {
+                NavigationLink("Placement check") { PlacementQuizView() }
+                NavigationLink("Progress & achievements") { ProgressViewScreen() }
+            }
         }.navigationTitle("Practice")
     }
 }

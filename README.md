@@ -127,3 +127,9 @@ This build fixes notification and widget navigation so a tapped word opens its e
 Sideloadly must preserve and separately sign the embedded `LexiGlowWidget.appex`. In Advanced Options, keep **Remove app extensions** disabled. Delete the previous LexiGlow installation before installing build 1.2, launch the containing app once, wait a minute, and then restart the iPhone if the widget gallery cache still does not refresh.
 
 The GitHub workflow now validates the extension point, extension executable, embedded PlugIns path, URL scheme, and exact-word deep links before uploading the IPA.
+
+## Version 2.0 English-learning expansion
+
+The prototype now includes a versioned 12-step learner onboarding, Spanish support, age-specific content profiles, CEFR placement, goals/interests, a persistent learning path, conversational role-play, optional speech recognition, and Spanish-to-English bridge lessons. See `EXPANSION_2_0.md` for details.
+
+Because this build introduces microphone and speech-recognition practice, iOS will ask for those permissions only if voice practice is selected during onboarding. Notification permission is also requested at the end of onboarding. Both can be skipped and changed later.

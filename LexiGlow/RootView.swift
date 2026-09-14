@@ -13,13 +13,14 @@ struct RootView: View {
         }
         .sheet(item: $store.presentedWord) { word in NavigationStack { WordDetailView(word: word) } }
     }
+
     private var mainTabs: some View {
         TabView(selection: $store.selectedTab) {
             NavigationStack { HomeView() }.tabItem { Label("Today", systemImage: "sparkles") }.tag(0)
-            NavigationStack { LearnView() }.tabItem { Label("Learn", systemImage: "graduationcap.fill") }.tag(1)
-            NavigationStack { ReviewView() }.tabItem { Label("Review", systemImage: "brain.head.profile") }.tag(2)
+            NavigationStack { LearningPathView() }.tabItem { Label("Path", systemImage: "point.3.connected.trianglepath.dotted") }.tag(1)
+            NavigationStack { PracticeHubView() }.tabItem { Label("Practice", systemImage: "bubble.left.and.bubble.right.fill") }.tag(2)
             NavigationStack { ReaderView() }.tabItem { Label("Reader", systemImage: "waveform") }.tag(3)
-            NavigationStack { LibraryView() }.tabItem { Label("Library", systemImage: "books.vertical") }.tag(4)
+            NavigationStack { LibraryView() }.tabItem { Label("Words", systemImage: "books.vertical") }.tag(4)
         }
     }
 }
